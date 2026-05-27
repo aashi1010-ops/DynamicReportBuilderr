@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "dgSpecHash": "GMvlq9YCu9U=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\DynamicReportBuilder.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\AASHI VIDYARTHI\\.nuget\\packages\\bouncycastle.cryptography\\2.6.2\\bouncycastle.cryptography.2.6.2.nupkg.sha512",
+    "C:\\Users\\AASHI VIDYARTHI\\.nuget\\packages\\itextsharp\\5.5.13.5\\itextsharp.5.5.13.5.nupkg.sha512",
+    "C:\\Users\\AASHI VIDYARTHI\\.nuget\\packages\\runtime.native.system.data.sqlclient.sni\\4.4.0\\runtime.native.system.data.sqlclient.sni.4.4.0.nupkg.sha512",
+    "C:\\Users\\AASHI VIDYARTHI\\.nuget\\packages\\runtime.win-arm64.runtime.native.system.data.sqlclient.sni\\4.4.0\\runtime.win-arm64.runtime.native.system.data.sqlclient.sni.4.4.0.nupkg.sha512",
+    "C:\\Users\\AASHI VIDYARTHI\\.nuget\\packages\\runtime.win-x64.runtime.native.system.data.sqlclient.sni\\4.4.0\\runtime.win-x64.runtime.native.system.data.sqlclient.sni.4.4.0.nupkg.sha512",
+    "C:\\Users\\AASHI VIDYARTHI\\.nuget\\packages\\runtime.win-x86.runtime.native.system.data.sqlclient.sni\\4.4.0\\runtime.win-x86.runtime.native.system.data.sqlclient.sni.4.4.0.nupkg.sha512",
+    "C:\\Users\\AASHI VIDYARTHI\\.nuget\\packages\\system.data.sqlclient\\4.9.1\\system.data.sqlclient.4.9.1.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1701",
+      "level": "Warning",
+      "message": "Package 'iTextSharp 5.5.13.5' was restored using '.NETFramework,Version=v4.6.1, .NETFramework,Version=v4.6.2, .NETFramework,Version=v4.7, .NETFramework,Version=v4.7.1, .NETFramework,Version=v4.7.2, .NETFramework,Version=v4.8, .NETFramework,Version=v4.8.1' instead of the project target framework 'net10.0-windows7.0'. This package may not be fully compatible with your project.",
+      "projectPath": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\DynamicReportBuilder.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\DynamicReportBuilder.csproj",
+      "libraryId": "iTextSharp",
+      "targetGraphs": [
+        "net10.0-windows"
+      ]
+    }
+  ]
+}

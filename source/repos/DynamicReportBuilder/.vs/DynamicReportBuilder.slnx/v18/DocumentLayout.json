@@ -1,0 +1,85 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{EF088463-A6C1-3E01-5CFB-12323FCF6E3B}|DynamicReportBuilder\\DynamicReportBuilder.csproj|c:\\users\\aashi vidyarthi\\source\\repos\\dynamicreportbuilder\\dynamicreportbuilder\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{EF088463-A6C1-3E01-5CFB-12323FCF6E3B}|DynamicReportBuilder\\DynamicReportBuilder.csproj|solutionrelative:dynamicreportbuilder\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{EF088463-A6C1-3E01-5CFB-12323FCF6E3B}|DynamicReportBuilder\\DynamicReportBuilder.csproj|c:\\users\\aashi vidyarthi\\source\\repos\\dynamicreportbuilder\\dynamicreportbuilder\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{EF088463-A6C1-3E01-5CFB-12323FCF6E3B}|DynamicReportBuilder\\DynamicReportBuilder.csproj|solutionrelative:dynamicreportbuilder\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{EF088463-A6C1-3E01-5CFB-12323FCF6E3B}|DynamicReportBuilder\\DynamicReportBuilder.csproj|c:\\users\\aashi vidyarthi\\source\\repos\\dynamicreportbuilder\\dynamicreportbuilder\\templateeditorform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{EF088463-A6C1-3E01-5CFB-12323FCF6E3B}|DynamicReportBuilder\\DynamicReportBuilder.csproj|solutionrelative:dynamicreportbuilder\\templateeditorform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{EF088463-A6C1-3E01-5CFB-12323FCF6E3B}|DynamicReportBuilder\\DynamicReportBuilder.csproj|c:\\users\\aashi vidyarthi\\source\\repos\\dynamicreportbuilder\\dynamicreportbuilder\\templatemanagementform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{EF088463-A6C1-3E01-5CFB-12323FCF6E3B}|DynamicReportBuilder\\DynamicReportBuilder.csproj|solutionrelative:dynamicreportbuilder\\templatemanagementform.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 2,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "TemplateManagementForm.cs",
+              "DocumentMoniker": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\TemplateManagementForm.cs",
+              "RelativeDocumentMoniker": "DynamicReportBuilder\\TemplateManagementForm.cs",
+              "ToolTip": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\TemplateManagementForm.cs",
+              "RelativeToolTip": "DynamicReportBuilder\\TemplateManagementForm.cs",
+              "ViewState": "AgIAABkBAAAAAAAAAIBJwBkCAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-05-27T05:28:40.745Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "TemplateEditorForm.cs",
+              "DocumentMoniker": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\TemplateEditorForm.cs",
+              "RelativeDocumentMoniker": "DynamicReportBuilder\\TemplateEditorForm.cs",
+              "ToolTip": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\TemplateEditorForm.cs",
+              "RelativeToolTip": "DynamicReportBuilder\\TemplateEditorForm.cs",
+              "ViewState": "AgIAAIYAAAAAAAAAAABBwNUAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-05-26T10:30:52.931Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Form1.cs",
+              "DocumentMoniker": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\Form1.cs",
+              "RelativeDocumentMoniker": "DynamicReportBuilder\\Form1.cs",
+              "ToolTip": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\Form1.cs",
+              "RelativeToolTip": "DynamicReportBuilder\\Form1.cs",
+              "ViewState": "AgIAAAYBAAAAAAAAAAAlwBgBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-05-21T04:49:18.579Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\Program.cs",
+              "RelativeDocumentMoniker": "DynamicReportBuilder\\Program.cs",
+              "ToolTip": "C:\\Users\\AASHI VIDYARTHI\\source\\repos\\DynamicReportBuilder\\DynamicReportBuilder\\Program.cs",
+              "RelativeToolTip": "DynamicReportBuilder\\Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAAApAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-05-21T04:53:57.929Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

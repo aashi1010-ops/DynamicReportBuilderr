@@ -1,0 +1,1184 @@
+﻿using System;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Windows.Forms;
+using iTextSharp.text;
+using iTextSharp.text.pdf;
+using System.IO;
+using DrawingFont = System.Drawing.Font;
+using System.Linq;
+using System.Net;
+using System.Net.Mail;
+
+namespace DynamicReportBuilder
+{
+    public partial class Form1 : Form
+    {
+        string connectionString =
+            @"Data Source=AASHII\SQLEXPRESS;Initial Catalog=DynamicReportDB;Integrated Security=True";
+
+        ComboBox cmbTemplates;
+        ComboBox cmbCompanyUnit;
+        ComboBox cmbEntity;
+        CheckedListBox clbCompanyUnit;
+
+        Button btnLoad;
+        Button btnGenerate;
+        Button btnExportPdf;
+        Button btnGenerateAll;
+        Button btnSendMail;
+        Button btnEditTemplate;
+
+        DataGridView dgvRecords;
+        RichTextBox rtbReport;
+
+        Label lblTitle;
+        Label lblSearch;
+        Label lblCompanyUnit;
+
+        TextBox txtSearch;
+
+        DataTable templatesTable = new DataTable();
+        DataTable recordsTable = new DataTable();
+        // Pagination
+        private int pageSize = 10;
+        private int currentPage = 1;
+        private int totalPages = 1;
+
+        Button btnPrevPage;
+        Button btnNextPage;
+        Label lblPageInfo;
+        Label lblRecordCount;
+        CheckBox chkSelectAll;
+
+        public Form1()
+        {
+            InitializeComponent();
+            CreateUI();
+        }
+
+        private void CreateUI()
+        {
+            this.Text = "Send Mail to Employee";
+            this.Size = new Size(1200, 900);
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.BackColor = Color.FromArgb(250, 250, 250);
+
+            // header strip
+            Panel header = new Panel();
+            header.Dock = DockStyle.Top;
+            header.Height = 80;
+            header.BackColor = Color.White;
+
+            Label pageTitle = new Label();
+            pageTitle.Text = "Send Mail to Employee";
+            pageTitle.Font = new DrawingFont("Segoe UI", 16, FontStyle.Bold);
+            pageTitle.ForeColor = Color.FromArgb(34, 34, 34);
+            pageTitle.Location = new Point(20, 18);
+            pageTitle.AutoSize = true;
+
+            header.Controls.Add(pageTitle);
+
+            // filters strip
+            Panel filters = new Panel();
+            filters.Dock = DockStyle.Top;
+            filters.Height = 72;
+            filters.Padding = new Padding(12);
+            filters.BackColor = Color.WhiteSmoke;
+
+            // Template dropdown
+            cmbTemplates = new ComboBox();
+            cmbTemplates.Width = 300;
+            cmbTemplates.Font = new DrawingFont("Segoe UI", 10);
+            cmbTemplates.DropDownStyle = ComboBoxStyle.DropDownList;
+
+            // Entity dropdown
+            cmbEntity = new ComboBox();
+            cmbEntity.Width = 220;
+            cmbEntity.Font = new DrawingFont("Segoe UI", 10);
+            cmbEntity.DropDownStyle = ComboBoxStyle.DropDownList;
+
+            // Search box
+            txtSearch = new TextBox();
+            txtSearch.Width = 260;
+            txtSearch.Font = new DrawingFont("Segoe UI", 10);
+            txtSearch.PlaceholderText = "Search employees...";
+            txtSearch.TextChanged += TxtSearch_TextChanged;
+
+            // layout for filters
+            FlowLayoutPanel flFilters = new FlowLayoutPanel();
+            flFilters.Dock = DockStyle.Fill;
+            flFilters.FlowDirection = FlowDirection.LeftToRight;
+            flFilters.Padding = new Padding(12);
+            flFilters.Controls.Add(new Label() { Text = "Select Template", AutoSize = true, Font = new DrawingFont("Segoe UI", 9) });
+            flFilters.Controls.Add(cmbTemplates);
+            flFilters.Controls.Add(new Label() { Text = "Select Entity", AutoSize = true, Margin = new Padding(20, 6, 6, 6), Font = new DrawingFont("Segoe UI", 9) });
+            flFilters.Controls.Add(cmbEntity);
+            flFilters.Controls.Add(new Label() { Text = "Search", AutoSize = true, Margin = new Padding(20, 6, 6, 6), Font = new DrawingFont("Segoe UI", 9) });
+            flFilters.Controls.Add(txtSearch);
+
+            filters.Controls.Add(flFilters);
+
+            this.Controls.Add(filters);
+            this.Controls.Add(header);
+
+            lblCompanyUnit = new Label();
+            lblCompanyUnit.Text = "Select Company Unit";
+            lblCompanyUnit.Location = new Point(30, 75);
+            lblCompanyUnit.AutoSize = true;
+            lblCompanyUnit.Font = new DrawingFont("Segoe UI", 10, FontStyle.Bold);
+
+            clbCompanyUnit = new CheckedListBox();
+
+            clbCompanyUnit.Location = new Point(240, 72);
+
+            clbCompanyUnit.Size = new Size(280, 100);
+
+            clbCompanyUnit.Font =
+                new DrawingFont("Segoe UI", 10);
+
+            clbCompanyUnit.Items.Add("NI3SYS001");
+            clbCompanyUnit.Items.Add("NI3SYS002");
+            clbCompanyUnit.Items.Add("NI3SYS003");
+            clbCompanyUnit.Items.Add("Select All");
+
+            clbCompanyUnit.CheckOnClick = true;
+
+            clbCompanyUnit.ItemCheck +=
+                ClbCompanyUnit_ItemCheck;
+
+            btnLoad = new Button();
+            btnLoad.Text = "Load Data";
+            btnLoad.Location = new Point(550, 28);
+            btnLoad.Size = new Size(130, 38);
+            btnLoad.BackColor = Color.FromArgb(6, 182, 212);
+            btnLoad.ForeColor = Color.White;
+            btnLoad.FlatStyle = FlatStyle.Flat;
+            btnLoad.FlatAppearance.BorderSize = 0;
+            btnLoad.Font = new DrawingFont("Segoe UI", 10, FontStyle.Bold);
+            btnLoad.Click += btnLoad_Click;
+
+            lblSearch = new Label();
+            lblSearch.Text = "Search";
+            lblSearch.Location = new Point(730, 30);
+            lblSearch.AutoSize = true;
+            lblSearch.Font = new DrawingFont("Segoe UI", 11, FontStyle.Bold);
+
+            txtSearch = new TextBox();
+            txtSearch.Location = new Point(820, 28);
+            txtSearch.Size = new Size(250, 35);
+            txtSearch.Font = new DrawingFont("Segoe UI", 10);
+            txtSearch.TextChanged += TxtSearch_TextChanged;
+
+            dgvRecords = new DataGridView();
+            dgvRecords.Location = new Point(20, 170);
+            dgvRecords.Size = new Size(1140, 380);
+            dgvRecords.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            dgvRecords.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvRecords.BackgroundColor = Color.White;
+            dgvRecords.RowTemplate.Height = 36;
+            dgvRecords.EnableHeadersVisualStyles = false;
+            dgvRecords.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(127, 29, 29);
+            dgvRecords.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dgvRecords.ColumnHeadersDefaultCellStyle.Font = new DrawingFont("Segoe UI", 10, FontStyle.Bold);
+            dgvRecords.DefaultCellStyle.Font = new DrawingFont("Segoe UI", 10);
+            dgvRecords.DefaultCellStyle.SelectionBackColor = Color.FromArgb(220, 38, 38);
+            dgvRecords.DefaultCellStyle.SelectionForeColor = Color.White;
+            dgvRecords.BorderStyle = BorderStyle.None;
+            dgvRecords.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgvRecords.GridColor = Color.LightGray;
+            dgvRecords.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvRecords.AllowUserToAddRows = false;
+            dgvRecords.RowHeadersVisible = false;
+            dgvRecords.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(250, 250, 250);
+
+            // select all checkbox in header will be added after columns are bound
+           
+
+            btnGenerate = new Button();
+            btnGenerate.Text = "Generate Report";
+            btnGenerate.Size = new Size(140, 40);
+            btnGenerate.BackColor = Color.FromArgb(59, 130, 246);
+            btnGenerate.ForeColor = Color.White;
+            btnGenerate.FlatStyle = FlatStyle.Flat;
+            btnGenerate.FlatAppearance.BorderSize = 0;
+            btnGenerate.Font = new DrawingFont("Segoe UI", 10, FontStyle.Bold);
+            btnGenerate.Click += btnGenerate_Click;
+
+            btnExportPdf = new Button();
+            btnExportPdf.Text = "Export PDF";
+            btnExportPdf.Size = new Size(140, 40);
+            btnExportPdf.BackColor = Color.FromArgb(99, 102, 241);
+            btnExportPdf.ForeColor = Color.White;
+            btnExportPdf.FlatStyle = FlatStyle.Flat;
+            btnExportPdf.FlatAppearance.BorderSize = 0;
+            btnExportPdf.Font = new DrawingFont("Segoe UI", 10, FontStyle.Bold);
+            btnExportPdf.Click += BtnExportPdf_Click;
+
+            btnGenerateAll = new Button();
+            btnGenerateAll.Text = "Generate All";
+            btnGenerateAll.Size = new Size(140, 40);
+            btnGenerateAll.BackColor = Color.FromArgb(16, 185, 129);
+            btnGenerateAll.ForeColor = Color.White;
+            btnGenerateAll.FlatStyle = FlatStyle.Flat;
+            btnGenerateAll.FlatAppearance.BorderSize = 0;
+            btnGenerateAll.Font = new DrawingFont("Segoe UI", 10, FontStyle.Bold);
+            btnGenerateAll.Click += BtnGenerateAll_Click;
+
+            btnSendMail = new Button();
+            btnSendMail.Text = "Send Mail";
+            btnSendMail.Size = new Size(140, 40);
+            btnSendMail.BackColor = Color.FromArgb(127, 29, 29);
+            btnSendMail.ForeColor = Color.White;
+            btnSendMail.FlatStyle = FlatStyle.Flat;
+            btnSendMail.FlatAppearance.BorderSize = 0;
+            btnSendMail.Font = new DrawingFont("Segoe UI", 10, FontStyle.Bold);
+            btnSendMail.Click += BtnSendMail_Click;
+
+            btnEditTemplate = new Button();
+            btnEditTemplate.Text = "Edit Template";
+            btnEditTemplate.Location = new Point(870, 530);
+            btnEditTemplate.Size = new Size(180, 42);
+            btnEditTemplate.BackColor = Color.FromArgb(79, 70, 229);
+            btnEditTemplate.ForeColor = Color.White;
+            btnEditTemplate.FlatStyle = FlatStyle.Flat;
+            btnEditTemplate.FlatAppearance.BorderSize = 0;
+            btnEditTemplate.Font = new DrawingFont("Segoe UI", 10, FontStyle.Bold);
+            btnEditTemplate.Click += BtnEditTemplate_Click;
+
+
+            rtbReport = new RichTextBox();
+
+            // place report box below bottom panel; give smaller height to avoid large empty area
+            rtbReport.Location = new Point(30, 630);
+
+            rtbReport.Size = new Size(1220, 260);
+            rtbReport.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+
+            rtbReport.BackColor =
+                Color.FromArgb(255, 255, 255);
+
+            rtbReport.BorderStyle =
+                BorderStyle.FixedSingle;
+
+            rtbReport.ForeColor =
+                Color.FromArgb(31, 41, 55);
+
+            rtbReport.Font =
+                new DrawingFont("Segoe UI", 10);
+
+            this.Controls.Add(lblTitle);
+            this.Controls.Add(cmbTemplates);
+            this.Controls.Add(lblCompanyUnit);
+            this.Controls.Add(cmbCompanyUnit);
+            this.Controls.Add(btnLoad);
+            this.Controls.Add(lblSearch);
+            this.Controls.Add(txtSearch);
+            this.Controls.Add(dgvRecords);
+            this.Controls.Add(rtbReport);
+            this.Controls.Add(clbCompanyUnit);
+            // Pagination controls
+            btnPrevPage = new Button();
+            btnPrevPage.Text = "Previous";
+            btnPrevPage.Location = new Point(720, 532);
+            btnPrevPage.Size = new Size(100, 36);
+            btnPrevPage.BackColor = Color.FromArgb(107, 114, 128);
+            btnPrevPage.ForeColor = Color.White;
+            btnPrevPage.FlatStyle = FlatStyle.Flat;
+            btnPrevPage.FlatAppearance.BorderSize = 0;
+            btnPrevPage.Font = new DrawingFont("Segoe UI", 9, FontStyle.Bold);
+            btnPrevPage.Click += BtnPrevPage_Click;
+
+            btnNextPage = new Button();
+            btnNextPage.Text = "Next";
+            btnNextPage.Location = new Point(820, 532);
+            btnNextPage.Size = new Size(100, 36);
+            btnNextPage.BackColor = Color.FromArgb(16, 185, 129);
+            btnNextPage.ForeColor = Color.White;
+            btnNextPage.FlatStyle = FlatStyle.Flat;
+            btnNextPage.FlatAppearance.BorderSize = 0;
+            btnNextPage.Font = new DrawingFont("Segoe UI", 9, FontStyle.Bold);
+            btnNextPage.Click += BtnNextPage_Click;
+
+            lblPageInfo = new Label();
+            lblPageInfo.Text = "Page 0 of 0";
+            lblPageInfo.Location = new Point(980, 538);
+            lblPageInfo.AutoSize = true;
+            lblPageInfo.Font = new DrawingFont("Segoe UI", 10, FontStyle.Bold);
+
+            lblRecordCount = new Label();
+            lblRecordCount.Text = "Showing 0 of 0 Records";
+            lblRecordCount.Location = new Point(620, 538);
+            lblRecordCount.AutoSize = true;
+            lblRecordCount.Font = new DrawingFont("Segoe UI", 10, FontStyle.Regular);
+            lblRecordCount.ForeColor = Color.FromArgb(55, 65, 81);
+
+            // separator removed to avoid visual line between buttons
+
+            // bottom layout: left actions, center record count, right pagination using table layout
+            TableLayoutPanel tblBottom = new TableLayoutPanel();
+            tblBottom.Location = new Point(30, 532);
+            tblBottom.Size = new Size(1220, 56);
+            tblBottom.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            tblBottom.ColumnCount = 3;
+            tblBottom.RowCount = 1;
+            tblBottom.ColumnStyles.Clear();
+            tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            tblBottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            // left: action buttons
+            FlowLayoutPanel flLeft = new FlowLayoutPanel();
+            flLeft.FlowDirection = FlowDirection.LeftToRight;
+            flLeft.AutoSize = true;
+            flLeft.WrapContents = false;
+            flLeft.Dock = DockStyle.Fill;
+            btnGenerate.Size = new Size(140, 38);
+            btnExportPdf.Size = new Size(140, 38);
+            btnGenerateAll.Size = new Size(140, 38);
+            btnGenerate.Margin = new Padding(6, 9, 6, 9);
+            btnExportPdf.Margin = new Padding(6, 9, 6, 9);
+            btnGenerateAll.Margin = new Padding(6, 9, 6, 9);
+            flLeft.Controls.Add(btnGenerate);
+            flLeft.Controls.Add(btnExportPdf);
+            flLeft.Controls.Add(btnGenerateAll);
+            flLeft.Controls.Add(btnSendMail);
+            flLeft.Controls.Add(btnEditTemplate);
+
+            // middle: record count centered
+            Panel pnlMiddle = new Panel();
+            pnlMiddle.Dock = DockStyle.Fill;
+            pnlMiddle.Padding = new Padding(0, 0, 0, 0);
+            lblRecordCount.TextAlign = ContentAlignment.MiddleCenter;
+            lblRecordCount.Dock = DockStyle.Fill;
+            lblRecordCount.AutoSize = false;
+            pnlMiddle.Controls.Add(lblRecordCount);
+
+            // right: pagination
+            FlowLayoutPanel flRight = new FlowLayoutPanel();
+            flRight.FlowDirection = FlowDirection.LeftToRight;
+            flRight.AutoSize = true;
+            flRight.WrapContents = false;
+            flRight.Dock = DockStyle.Fill;
+            btnPrevPage.Size = new Size(90, 36);
+            btnNextPage.Size = new Size(90, 36);
+            btnPrevPage.Margin = new Padding(6, 9, 6, 9);
+            btnNextPage.Margin = new Padding(6, 9, 6, 9);
+            lblPageInfo.Margin = new Padding(12, 12, 12, 12);
+            flRight.Controls.Add(btnPrevPage);
+            flRight.Controls.Add(btnNextPage);
+            flRight.Controls.Add(lblPageInfo);
+
+            tblBottom.Controls.Add(flLeft, 0, 0);
+            tblBottom.Controls.Add(pnlMiddle, 1, 0);
+            tblBottom.Controls.Add(flRight, 2, 0);
+
+            this.Controls.Add(tblBottom);
+        }
+
+        private void btnLoad_Click(object sender, EventArgs e)
+        {
+            LoadTemplates();
+            LoadRecords();
+        }
+
+        private void LoadTemplates()
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string query =
+                    "SELECT TemplateId, TemplateName, TemplateContent FROM Templates";
+
+                SqlDataAdapter da = new SqlDataAdapter(query, con);
+
+                templatesTable.Clear();
+                da.Fill(templatesTable);
+
+                cmbTemplates.DataSource = templatesTable;
+                cmbTemplates.DisplayMember = "TemplateName";
+                cmbTemplates.ValueMember = "TemplateId";
+            }
+        }
+
+        private void LoadRecords()
+        {
+            using (SqlConnection con =
+                new SqlConnection(connectionString))
+            {
+                string query =
+@"SELECT
+    RecordId,
+    EmployeeId,
+    ClientName,
+    Department,
+    Designation,
+    Email,
+    CompanyUnit,
+    Status,
+    MailStatus,
+    ReportTitle,
+    ReportDate,
+    Amount,
+    CreatedBy
+FROM ReportRecords";
+
+                SqlDataAdapter da =
+                    new SqlDataAdapter(query, con);
+
+                recordsTable.Clear();
+
+                da.Fill(recordsTable);
+
+                // Add Selected column to persist checkbox selection across pages
+                if (!recordsTable.Columns.Contains("Selected"))
+                {
+                    recordsTable.Columns.Add("Selected", typeof(bool));
+                    foreach (DataRow dr in recordsTable.Rows)
+                        dr["Selected"] = false;
+                }
+
+                // set as primary key if exists
+                if (recordsTable.Columns.Contains("RecordId") && (recordsTable.PrimaryKey == null || recordsTable.PrimaryKey.Length == 0))
+                    recordsTable.PrimaryKey = new DataColumn[] { recordsTable.Columns["RecordId"] };
+
+                // initialize paging and show first page
+                currentPage = 1;
+                BindGridWithPaging();
+                dgvRecords.RowHeadersVisible = false;
+                // set headers for professional employee view
+                if (dgvRecords.Columns.Contains("EmployeeId"))
+                    dgvRecords.Columns["EmployeeId"].HeaderText = "Employee ID";
+
+                if (dgvRecords.Columns.Contains("ClientName"))
+                    dgvRecords.Columns["ClientName"].HeaderText = "Employee Name";
+
+                if (dgvRecords.Columns.Contains("Department"))
+                    dgvRecords.Columns["Department"].HeaderText = "Department";
+
+                if (dgvRecords.Columns.Contains("Designation"))
+                    dgvRecords.Columns["Designation"].HeaderText = "Designation";
+
+                if (dgvRecords.Columns.Contains("Email"))
+                    dgvRecords.Columns["Email"].HeaderText = "Email ID";
+
+                if (dgvRecords.Columns.Contains("CompanyUnit"))
+                    dgvRecords.Columns["CompanyUnit"].HeaderText = "Entity";
+
+                if (dgvRecords.Columns.Contains("MailStatus"))
+                    dgvRecords.Columns["MailStatus"].HeaderText = "Mail Status";
+
+                // hide extra columns
+                foreach (var c in new string[] { "RecordId", "ReportTitle", "ReportDate", "Amount", "CreatedBy" })
+                {
+                    if (dgvRecords.Columns.Contains(c))
+                        dgvRecords.Columns[c].Visible = false;
+                }
+
+                // Add Sr.No and Select checkbox as first columns if not present
+                if (!dgvRecords.Columns.Contains("SrNo"))
+                {
+                    DataGridViewTextBoxColumn colSr = new DataGridViewTextBoxColumn();
+                    colSr.Name = "SrNo";
+                    colSr.HeaderText = "Sr.No.";
+                    colSr.ReadOnly = true;
+                    colSr.Width = 60;
+                    dgvRecords.Columns.Insert(0, colSr);
+                }
+
+                if (!dgvRecords.Columns.Contains("Select") && dgvRecords.DataSource != null)
+                {
+                    DataGridViewCheckBoxColumn chk = new DataGridViewCheckBoxColumn();
+                    chk.Name = "Select";
+                    chk.HeaderText = "Select";
+                    chk.Width = 60;
+                    dgvRecords.Columns.Add(chk);
+
+                    // add select all checkbox above the grid
+                    chkSelectAll = new CheckBox();
+                    chkSelectAll.Text = "";
+                    chkSelectAll.Size = new Size(18, 18);
+                    chkSelectAll.CheckedChanged += (s, e) =>
+                    {
+                        foreach (DataGridViewRow row in dgvRecords.Rows)
+                        {
+                            if (!row.IsNewRow)
+                                row.Cells["Select"].Value = chkSelectAll.Checked;
+                        }
+                    };
+                    // place checkbox over header cell
+                    var headerCellRect = dgvRecords.GetCellDisplayRectangle(dgvRecords.Columns["Select"].Index, -1, true);
+                    chkSelectAll.Location = new Point(dgvRecords.Location.X + headerCellRect.X + 8, dgvRecords.Location.Y + headerCellRect.Y + 6);
+                    this.Controls.Add(chkSelectAll);
+                }
+            }
+        }
+
+        private void TxtSearch_TextChanged(object sender, EventArgs e)
+        {
+            ApplyFilters();
+        }
+
+        private void ClbCompanyUnit_ItemCheck(
+    object sender,
+    ItemCheckEventArgs e)
+        {
+            this.BeginInvoke(new Action(() =>
+            {
+                ApplyFilters();
+            }));
+        }
+        private void CmbCompanyUnit_SelectedIndexChanged(
+     object sender,
+     EventArgs e)
+        {
+            if (recordsTable.Rows.Count == 0)
+                return;
+
+            var selectedUnits =
+    clbCompanyUnit.CheckedItems
+    .Cast<string>()
+    .ToList();
+
+        }
+         
+
+        private void ApplyFilters()
+        {
+            if (recordsTable.Rows.Count == 0)
+                return;
+
+            // persist selections on current page before filters change
+            SaveCurrentPageSelection();
+
+            DataView dv = recordsTable.DefaultView;
+
+            string searchText = txtSearch.Text.Replace("'", "''");
+
+            var selectedUnits =
+                clbCompanyUnit.CheckedItems
+                .Cast<string>()
+                .ToList();
+
+            string filter = "";
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                filter =
+                    $"(ClientName LIKE '%{searchText}%' OR Status LIKE '%{searchText}%' OR ReportTitle LIKE '%{searchText}%')";
+            }
+
+            if (selectedUnits.Count > 0)
+            {
+                if (!string.IsNullOrWhiteSpace(filter))
+                {
+                    filter += " AND ";
+                }
+
+                string unitFilter =
+                    string.Join(" OR ",
+                        selectedUnits.Select(u => $"CompanyUnit = '{u}'"));
+
+                filter += "(" + unitFilter + ")";
+            }
+
+            dv.RowFilter = filter;
+            // reset to first page and bind paged view
+            currentPage = 1;
+            BindGridWithPaging();
+        }
+
+        private void BindGridWithPaging()
+        {
+            if (recordsTable.Rows.Count == 0)
+            {
+                dgvRecords.DataSource = null;
+                lblPageInfo.Text = "Page 0 of 0";
+                btnPrevPage.Enabled = false;
+                btnNextPage.Enabled = false;
+                lblRecordCount.Text = "Showing 0 of 0 Records";
+                return;
+            }
+
+            DataView dv = recordsTable.DefaultView;
+            DataTable filtered = dv.ToTable();
+
+            int totalRecords = filtered.Rows.Count;
+            totalPages = (int)Math.Ceiling(totalRecords / (double)pageSize);
+            if (totalPages == 0) totalPages = 1;
+
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            int startIndex = (currentPage - 1) * pageSize;
+
+            DataTable pageTable = filtered.Clone();
+            for (int i = startIndex; i < startIndex + pageSize && i < totalRecords; i++)
+            {
+                pageTable.ImportRow(filtered.Rows[i]);
+            }
+
+            dgvRecords.DataSource = pageTable;
+
+            // ensure checkbox column bound
+            if (!dgvRecords.Columns.Contains("Select") && pageTable.Columns.Contains("Selected"))
+            {
+                DataGridViewCheckBoxColumn chk = new DataGridViewCheckBoxColumn();
+                chk.Name = "Select";
+                chk.DataPropertyName = "Selected";
+                chk.HeaderText = "";
+                chk.Width = 40;
+                dgvRecords.Columns.Insert(0, chk);
+            }
+
+            lblPageInfo.Text = $"Page {currentPage} of {totalPages}";
+            btnPrevPage.Enabled = currentPage > 1;
+            btnNextPage.Enabled = currentPage < totalPages;
+
+            // update record count: visible rows on this page and total rows in the master table
+            int visible = pageTable.Rows.Count;
+            int total = recordsTable.Rows.Count;
+            lblRecordCount.Text = $"Showing {visible} of {total} Records";
+        }
+
+        private void BtnPrevPage_Click(object sender, EventArgs e)
+        {
+            SaveCurrentPageSelection();
+            if (currentPage > 1)
+            {
+                currentPage--;
+                BindGridWithPaging();
+            }
+        }
+
+        private void BtnNextPage_Click(object sender, EventArgs e)
+        {
+            SaveCurrentPageSelection();
+            if (currentPage < totalPages)
+            {
+                currentPage++;
+                BindGridWithPaging();
+            }
+        }
+
+        private void BtnEditTemplate_Click(object sender, EventArgs e)
+        {
+            if (cmbTemplates.SelectedIndex == -1)
+            {
+                MessageBox.Show("Please select a template first.");
+                return;
+            }
+
+            DataRowView selectedTemplate = cmbTemplates.SelectedItem as DataRowView;
+
+            string templateId = selectedTemplate["TemplateId"].ToString();
+            string templateName = selectedTemplate["TemplateName"].ToString();
+            string templateContent = selectedTemplate["TemplateContent"].ToString();
+
+            TemplateEditorForm editor =
+                new TemplateEditorForm(templateId, templateName, templateContent, connectionString);
+
+            editor.ShowDialog();
+
+            LoadTemplates();
+        }
+
+        private void BtnSendMail_Click(object sender, EventArgs e)
+        {
+            if (cmbTemplates.SelectedIndex == -1)
+            {
+                MessageBox.Show("Please select a template.");
+                return;
+            }
+
+            // persist current page checkbox states so selections across pages are honored
+            SaveCurrentPageSelection();
+
+            int selectedCount = 0;
+            foreach (DataRow dr in recordsTable.Rows)
+            {
+                if (dr.Table.Columns.Contains("Selected") && dr.Field<bool>("Selected") == true)
+                    selectedCount++;
+            }
+
+            if (selectedCount == 0)
+            {
+                MessageBox.Show("Please select at least one employee.");
+                return;
+            }
+
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to send mail to selected employee(s)?",
+                "Confirm Send Mail",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (result == DialogResult.No)
+                return;
+
+
+            int successCount = 0;
+            int failCount = 0;
+            var failures = new System.Text.StringBuilder();
+
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                con.Open();
+
+                foreach (DataRow dr in recordsTable.Rows)
+                {
+                    if (!(dr.Table.Columns.Contains("Selected") && dr.Field<bool>("Selected") == true))
+                        continue;
+
+                    string email = dr.Table.Columns.Contains("Email") ? dr["Email"].ToString() : string.Empty;
+                    string clientName = dr.Table.Columns.Contains("ClientName") ? dr["ClientName"].ToString() : string.Empty;
+                    string reportTitle = dr.Table.Columns.Contains("ReportTitle") ? dr["ReportTitle"].ToString() : string.Empty;
+
+                    // prefer CompanyName if present, otherwise CompanyUnit
+                    string companyName = "";
+                    if (dr.Table.Columns.Contains("CompanyName")) companyName = dr["CompanyName"].ToString();
+                    else if (dr.Table.Columns.Contains("CompanyUnit")) companyName = dr["CompanyUnit"].ToString();
+
+                    if (string.IsNullOrWhiteSpace(email))
+                    {
+                        failCount++;
+                        failures.AppendLine($"(no email) RecordId={dr["RecordId"]}");
+                        continue;
+                    }
+
+                    // validate email format
+                    try
+                    {
+                        var _ = new MailAddress(email);
+                    }
+                    catch (Exception ex)
+                    {
+                        failCount++;
+                        failures.AppendLine($"{email}: Invalid email ({ex.Message})");
+                        continue;
+                    }
+
+                    string body =
+                        "Dear " + clientName + ",\n\n" +
+                        $"Your report has been generated successfully for {companyName}.\n\n" +
+                        "Report Title: " + reportTitle + "\n\n" +
+                        "Regards,\nNI3 Systems";
+
+                    try
+                    {
+                        SendEmail(email, "NI3 Report Notification", body);
+
+                        // update MailStatus in database for this record
+                        if (dr.Table.Columns.Contains("RecordId"))
+                        {
+                            int recordId = Convert.ToInt32(dr["RecordId"]);
+                            string query = "UPDATE ReportRecords SET MailStatus = 'Sent' WHERE RecordId = @RecordId";
+                            using (SqlCommand cmd = new SqlCommand(query, con))
+                            {
+                                cmd.Parameters.AddWithValue("@RecordId", recordId);
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+
+                        successCount++;
+                    }
+                    catch (Exception ex)
+                    {
+                        failCount++;
+                        failures.AppendLine($"{email}: {ex.Message}");
+                    }
+                }
+
+                con.Close();
+            }
+
+            string summary = $"Mail sending completed. Successful: {successCount}, Failed: {failCount}.";
+            if (failCount > 0)
+            {
+                summary += "\n\nFailures:\n" + failures.ToString();
+                // show full details in a separate dialog so messagebox isn't cramped
+                MessageBox.Show(summary, "Send Mail Results", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else
+            {
+                MessageBox.Show(summary, "Send Mail Results", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+
+            // reload data to reflect updated MailStatus
+            LoadRecords();
+        }
+
+        private void SendEmail(
+            string toEmail,
+            string subject,
+            string body)
+        {
+            // use provided SMTP credentials
+            var smtpUser = "demoo101113@gmail.com";
+            var smtpPass = "epoiqvixlvmujmsi";
+
+            using (var mail = new MailMessage())
+            {
+                mail.From = new MailAddress(smtpUser);
+                mail.To.Add(toEmail);
+                mail.Subject = subject;
+                mail.Body = body;
+
+                using (var smtp = new SmtpClient("smtp.gmail.com", 587))
+                {
+                    smtp.UseDefaultCredentials = false;
+                    smtp.Credentials = new NetworkCredential(smtpUser, smtpPass);
+                    smtp.DeliveryMethod = SmtpDeliveryMethod.Network;
+                    smtp.EnableSsl = true;
+                    smtp.Timeout = 30000; // 30s
+
+                    smtp.Send(mail);
+                }
+            }
+        }
+
+        private void SaveCurrentPageSelection()
+        {
+            try
+            {
+                dgvRecords.EndEdit();
+            }
+            catch { }
+
+            var pageTable = dgvRecords.DataSource as DataTable;
+            if (pageTable == null) return;
+
+            if (!pageTable.Columns.Contains("RecordId") || !recordsTable.Columns.Contains("RecordId"))
+                return;
+
+            foreach (DataRow pr in pageTable.Rows)
+            {
+                var id = pr["RecordId"];
+                var master = recordsTable.Rows.Find(id);
+                if (master != null && pageTable.Columns.Contains("Selected"))
+                {
+                    var val = pr["Selected"];
+                    if (val == DBNull.Value || val == null)
+                        master["Selected"] = false;
+                    else
+                    {
+                        try
+                        {
+                            master["Selected"] = Convert.ToBoolean(val);
+                        }
+                        catch
+                        {
+                            master["Selected"] = false;
+                        }
+                    }
+                }
+            }
+        }
+
+        private void btnGenerate_Click(object sender, EventArgs e)
+        {
+            if (cmbTemplates.SelectedIndex == -1)
+            {
+                MessageBox.Show("Please select template");
+                return;
+            }
+
+            bool anyChecked = false;
+
+            foreach (DataGridViewRow row in dgvRecords.Rows)
+            {
+                if (row.IsNewRow)
+                    continue;
+
+                bool isChecked = false;
+
+                if (row.Cells["Select"].Value != null &&
+                    row.Cells["Select"].Value != DBNull.Value)
+                {
+                    isChecked = Convert.ToBoolean(row.Cells["Select"].Value);
+                }
+
+                if (isChecked)
+                {
+                    anyChecked = true;
+                    break;
+                }
+            }
+
+            if (!anyChecked)
+            {
+                MessageBox.Show("Please select at least one checkbox row");
+                return;
+            }
+
+            rtbReport.Clear();
+
+            foreach (DataGridViewRow row in dgvRecords.Rows)
+            {
+                if (row.IsNewRow)
+                    continue;
+
+                bool isChecked = false;
+
+                if (row.Cells["Select"].Value != null &&
+                    row.Cells["Select"].Value != DBNull.Value)
+                {
+                    isChecked = Convert.ToBoolean(row.Cells["Select"].Value);
+                }
+
+                if (!isChecked)
+                    continue;
+
+                string clientName = row.Cells["ClientName"].Value.ToString();
+                string reportTitle = row.Cells["ReportTitle"].Value.ToString();
+
+                string reportDate =
+                    Convert.ToDateTime(row.Cells["ReportDate"].Value)
+                    .ToString("dd-MM-yyyy");
+
+                string amount =
+                    Convert.ToDecimal(row.Cells["Amount"].Value)
+                    .ToString("N2");
+
+                decimal amt =
+                    Convert.ToDecimal(row.Cells["Amount"].Value);
+
+                string category;
+
+                if (amt < 50000)
+                {
+                    category = "Bonus Report";
+                }
+                else if (amt >= 50000 && amt <= 100000)
+                {
+                    category = "Hike Report";
+                }
+                else
+                {
+                    category = "Bonus + Hike Report";
+                }
+
+                string companyUnit = row.Cells["CompanyUnit"].Value.ToString();
+                string status = row.Cells["Status"].Value.ToString();
+                string createdBy = row.Cells["CreatedBy"].Value.ToString();
+
+                rtbReport.SelectionAlignment = HorizontalAlignment.Center;
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 18, FontStyle.Bold);
+                rtbReport.SelectionColor =
+                    Color.FromArgb(37, 99, 235);
+
+                rtbReport.AppendText("NI3 SYSTEMS PVT. LTD.\n\n");
+
+                rtbReport.SelectionAlignment = HorizontalAlignment.Left;
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 11, FontStyle.Bold);
+                rtbReport.SelectionColor =
+                    Color.FromArgb(55, 65, 81);
+
+                rtbReport.AppendText("Employee Details\n");
+
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 10);
+                rtbReport.SelectionColor = Color.Black;
+
+                rtbReport.AppendText("\nEmployee Name : " + clientName);
+                rtbReport.AppendText("\nCompany Unit  : " + companyUnit);
+                rtbReport.AppendText("\nReport Title  : " + reportTitle);
+                rtbReport.AppendText("\nCategory      : " + category);
+                rtbReport.AppendText("\nAmount        : INR " + amount);
+                rtbReport.AppendText("\nStatus        : " + status);
+                rtbReport.AppendText("\nReport Date   : " + reportDate);
+
+                rtbReport.AppendText("\n\n");
+
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 11, FontStyle.Bold);
+                rtbReport.SelectionColor =
+                    Color.FromArgb(37, 99, 235);
+
+                rtbReport.AppendText("System Information\n");
+
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 10);
+                rtbReport.SelectionColor = Color.Black;
+
+                rtbReport.AppendText("\nGenerated By : " + createdBy);
+                rtbReport.AppendText("\nGenerated Through : NI3 Dynamic Report System");
+                rtbReport.AppendText("\nDocument Type : Enterprise Internal Report");
+
+                rtbReport.AppendText("\n\n");
+
+                rtbReport.SelectionAlignment = HorizontalAlignment.Center;
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 9, FontStyle.Italic);
+                rtbReport.SelectionColor = Color.Gray;
+
+                rtbReport.AppendText("Confidential • Internal Company Use Only");
+
+                rtbReport.AppendText("\n\n====================================================\n\n");
+            }
+        }
+        private void BtnGenerateAll_Click(object sender, EventArgs e)
+        {
+            if (cmbTemplates.SelectedIndex == -1)
+            {
+                MessageBox.Show("Please select template first");
+                return;
+            }
+
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to generate reports for all visible records?",
+                "Confirm Generate All",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (result == DialogResult.No)
+            {
+                return;
+            }
+
+            rtbReport.Clear();
+
+            foreach (DataGridViewRow row in dgvRecords.Rows)
+            {
+                if (row.IsNewRow)
+                    continue;
+
+                string clientName = row.Cells["ClientName"].Value.ToString();
+                string reportTitle = row.Cells["ReportTitle"].Value.ToString();
+
+                string reportDate =
+                    Convert.ToDateTime(row.Cells["ReportDate"].Value)
+                    .ToString("dd-MM-yyyy");
+
+                string amount =
+                    Convert.ToDecimal(row.Cells["Amount"].Value)
+                    .ToString("N2");
+
+                decimal amt =
+                    Convert.ToDecimal(row.Cells["Amount"].Value);
+
+                string category;
+
+                if (amt < 50000)
+                {
+                    category = "Bonus Report";
+                }
+                else if (amt >= 50000 && amt <= 100000)
+                {
+                    category = "Hike Report";
+                }
+                else
+                {
+                    category = "Bonus + Hike Report";
+                }
+
+                string companyUnit = row.Cells["CompanyUnit"].Value.ToString();
+                string status = row.Cells["Status"].Value.ToString();
+                string createdBy = row.Cells["CreatedBy"].Value.ToString();
+
+                rtbReport.SelectionAlignment = HorizontalAlignment.Center;
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 18, FontStyle.Bold);
+                rtbReport.SelectionColor =
+                    Color.FromArgb(37, 99, 235);
+
+                rtbReport.AppendText("NI3 SYSTEMS PVT. LTD.\n\n");
+
+                rtbReport.SelectionAlignment = HorizontalAlignment.Left;
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 11, FontStyle.Bold);
+                rtbReport.SelectionColor =
+                    Color.FromArgb(55, 65, 81);
+
+                rtbReport.AppendText("Employee Details\n");
+
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 10);
+                rtbReport.SelectionColor = Color.Black;
+
+                rtbReport.AppendText("\nEmployee Name : " + clientName);
+                rtbReport.AppendText("\nCompany Unit  : " + companyUnit);
+                rtbReport.AppendText("\nReport Title  : " + reportTitle);
+                rtbReport.AppendText("\nCategory      : " + category);
+                rtbReport.AppendText("\nAmount        : INR " + amount);
+                rtbReport.AppendText("\nStatus        : " + status);
+                rtbReport.AppendText("\nReport Date   : " + reportDate);
+
+                rtbReport.AppendText("\n\n");
+
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 11, FontStyle.Bold);
+                rtbReport.SelectionColor =
+                    Color.FromArgb(37, 99, 235);
+
+                rtbReport.AppendText("System Information\n");
+
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 10);
+                rtbReport.SelectionColor = Color.Black;
+
+                rtbReport.AppendText("\nGenerated By : " + createdBy);
+                rtbReport.AppendText("\nGenerated Through : NI3 Dynamic Report System");
+                rtbReport.AppendText("\nDocument Type : Enterprise Internal Report");
+
+                rtbReport.AppendText("\n\n");
+
+                rtbReport.SelectionAlignment = HorizontalAlignment.Center;
+                rtbReport.SelectionFont =
+                    new DrawingFont("Segoe UI", 9, FontStyle.Italic);
+                rtbReport.SelectionColor = Color.Gray;
+
+                rtbReport.AppendText("Confidential • Internal Company Use Only");
+
+                rtbReport.AppendText("\n\n====================================================\n\n");
+            }
+
+            MessageBox.Show("Reports generated successfully for all visible records.");
+        }
+        private void BtnExportPdf_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(rtbReport.Text))
+            {
+                MessageBox.Show("Generate report first");
+                return;
+            }
+
+            SaveFileDialog save = new SaveFileDialog();
+            save.Filter = "PDF Files|*.pdf";
+            save.Title = "Save Report PDF";
+            save.FileName = "DynamicReport.pdf";
+
+            if (save.ShowDialog() == DialogResult.OK)
+            {
+                Document doc = new Document(PageSize.A4);
+
+                PdfWriter.GetInstance(
+                    doc,
+                    new FileStream(save.FileName, FileMode.Create));
+
+                doc.Open();
+
+                Paragraph title = new Paragraph(
+                    "Dynamic Report",
+                    FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 20));
+
+                title.Alignment = Element.ALIGN_CENTER;
+                title.SpacingAfter = 20f;
+
+                doc.Add(title);
+
+                Paragraph content = new Paragraph(
+                    rtbReport.Text,
+                    FontFactory.GetFont(FontFactory.HELVETICA, 12));
+
+                doc.Add(content);
+                doc.Close();
+
+                MessageBox.Show("PDF Exported Successfully");
+            }
+        }
+    }
+}

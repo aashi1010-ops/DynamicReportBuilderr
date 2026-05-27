@@ -1,0 +1,280 @@
+﻿using System;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using DrawingFont = System.Drawing.Font;
+
+namespace DynamicReportBuilder
+{
+    public class TemplateManagementForm : Form
+    {
+        private string connectionString;
+        private TextBox txtSearchName;
+        private ComboBox cmbEntity;
+        private Button btnSearch;
+        private DataGridView dgvTemplates;
+        private BindingSource bs = new BindingSource();
+        private DataTable templates = new DataTable();
+        private Button btnSaveChanges;
+
+        public TemplateManagementForm(string connectionString)
+        {
+            this.connectionString = connectionString;
+            InitializeComponent();
+            LoadEntities();
+            LoadTemplates();
+        }
+
+        private void InitializeComponent()
+        {
+            this.Text = "Template Management";
+            this.Size = new Size(1000, 720);
+            this.StartPosition = FormStartPosition.CenterParent;
+            this.Font = new DrawingFont("Segoe UI", 9);
+
+            // breadcrumb + title
+            Label lblBreadcrumb = new Label();
+            lblBreadcrumb.Text = "Home / Master / Template";
+            lblBreadcrumb.AutoSize = true;
+            lblBreadcrumb.Location = new Point(16, 12);
+            lblBreadcrumb.Font = new DrawingFont("Segoe UI", 9);
+
+            Label lblTitle = new Label();
+            lblTitle.Text = "Template Search";
+            lblTitle.AutoSize = true;
+            lblTitle.Location = new Point(16, 36);
+            lblTitle.Font = new DrawingFont("Segoe UI", 14, FontStyle.Bold);
+
+            // filters
+            Label lblName = new Label();
+            lblName.Text = "Template Name";
+            lblName.Location = new Point(16, 76);
+            lblName.AutoSize = true;
+
+            txtSearchName = new TextBox();
+            txtSearchName.Location = new Point(120, 72);
+            txtSearchName.Size = new Size(360, 28);
+
+            Label lblEntity = new Label();
+            lblEntity.Text = "Entity";
+            lblEntity.Location = new Point(500, 76);
+            lblEntity.AutoSize = true;
+
+            cmbEntity = new ComboBox();
+            cmbEntity.Location = new Point(560, 72);
+            cmbEntity.Size = new Size(200, 28);
+
+            btnSearch = new Button();
+            btnSearch.Text = "Search";
+            btnSearch.Location = new Point(780, 72);
+            btnSearch.Size = new Size(90, 30);
+            btnSearch.BackColor = Color.FromArgb(153, 27, 27);
+            btnSearch.ForeColor = Color.White;
+            btnSearch.FlatStyle = FlatStyle.Flat;
+            btnSearch.Click += (s, e) => LoadTemplates();
+
+            // grid
+            dgvTemplates = new DataGridView();
+            dgvTemplates.Location = new Point(16, 120);
+            dgvTemplates.Size = new Size(960, 500);
+            dgvTemplates.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvTemplates.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvTemplates.AllowUserToAddRows = false;
+            dgvTemplates.AllowUserToDeleteRows = false;
+            dgvTemplates.EditMode = DataGridViewEditMode.EditOnEnter;
+
+            btnSaveChanges = new Button();
+            btnSaveChanges.Text = "Save Changes";
+            btnSaveChanges.Location = new Point(820, 630);
+            btnSaveChanges.Size = new Size(150, 36);
+            btnSaveChanges.BackColor = Color.FromArgb(16, 185, 129);
+            btnSaveChanges.ForeColor = Color.White;
+            btnSaveChanges.FlatStyle = FlatStyle.Flat;
+            btnSaveChanges.Click += BtnSaveChanges_Click;
+
+            this.Controls.Add(lblBreadcrumb);
+            this.Controls.Add(lblTitle);
+            this.Controls.Add(lblName);
+            this.Controls.Add(txtSearchName);
+            this.Controls.Add(lblEntity);
+            this.Controls.Add(cmbEntity);
+            this.Controls.Add(btnSearch);
+            this.Controls.Add(dgvTemplates);
+            this.Controls.Add(btnSaveChanges);
+        }
+
+        private void LoadEntities()
+        {
+            // For demo, populate with company units from main app or static list
+            cmbEntity.Items.Clear();
+            cmbEntity.Items.Add("NI3SYS001");
+            cmbEntity.Items.Add("NI3SYS002");
+            cmbEntity.Items.Add("NI3SYS003");
+            cmbEntity.SelectedIndex = 0;
+        }
+
+        private void LoadTemplates()
+        {
+            try
+            {
+                using (SqlConnection con = new SqlConnection(connectionString))
+                {
+                    con.Open();
+                    string query = "SELECT TemplateId, TemplateName, Entity, TemplateContent, Subject, FromEmail, ToEmail, CC, BCC, IncludeSection, Status FROM Templates";
+
+                    // apply filters
+                    string where = "";
+                    if (!string.IsNullOrWhiteSpace(txtSearchName.Text))
+                        where += " AND TemplateName LIKE @Name";
+                    if (cmbEntity.SelectedItem != null)
+                        where += " AND Entity = @Entity";
+
+                    if (!string.IsNullOrWhiteSpace(where))
+                        query += " WHERE 1=1 " + where;
+
+                    using (SqlCommand cmd = new SqlCommand(query, con))
+                    {
+                        if (!string.IsNullOrWhiteSpace(txtSearchName.Text))
+                            cmd.Parameters.AddWithValue("@Name", "%" + txtSearchName.Text + "%");
+                        if (cmbEntity.SelectedItem != null)
+                            cmd.Parameters.AddWithValue("@Entity", cmbEntity.SelectedItem.ToString());
+
+                        SqlDataAdapter da = new SqlDataAdapter(cmd);
+                        templates.Clear();
+                        da.Fill(templates);
+
+                        // add SrNo column
+                        if (!templates.Columns.Contains("SrNo"))
+                            templates.Columns.Add("SrNo", typeof(int));
+
+                        for (int i = 0; i < templates.Rows.Count; i++)
+                            templates.Rows[i]["SrNo"] = i + 1;
+
+                        bs.DataSource = templates;
+                        dgvTemplates.DataSource = bs;
+
+                        // configure columns
+                        if (dgvTemplates.Columns.Contains("TemplateContent"))
+                            dgvTemplates.Columns["TemplateContent"].Visible = false;
+
+                        if (dgvTemplates.Columns.Contains("TemplateId"))
+                            dgvTemplates.Columns["TemplateId"].Visible = false;
+
+                        // Insert Edit button column
+                        if (!dgvTemplates.Columns.Contains("Edit"))
+                        {
+                            var editCol = new DataGridViewButtonColumn();
+                            editCol.Name = "Edit";
+                            editCol.Text = "✎";
+                            editCol.UseColumnTextForButtonValue = true;
+                            editCol.Width = 50;
+                            dgvTemplates.Columns.Insert(0, editCol);
+                        }
+
+                        // ensure SrNo is second column
+                        if (dgvTemplates.Columns.Contains("SrNo"))
+                        {
+                            dgvTemplates.Columns["SrNo"].DisplayIndex = 1;
+                            dgvTemplates.Columns["SrNo"].HeaderText = "Sr No";
+                            dgvTemplates.Columns["SrNo"].ReadOnly = true;
+                            dgvTemplates.Columns["SrNo"].Width = 60;
+                        }
+
+                        // Add Status dropdown
+                        if (!dgvTemplates.Columns.Contains("Status"))
+                        {
+                            var statusCol = new DataGridViewComboBoxColumn();
+                            statusCol.Name = "Status";
+                            statusCol.HeaderText = "Status";
+                            statusCol.Items.AddRange(new string[] { "Active", "Inactive" });
+                            dgvTemplates.Columns.Add(statusCol);
+                        }
+                        else
+                        {
+                            // convert existing to combo box editable
+                            var col = dgvTemplates.Columns["Status"];
+                            col.ReadOnly = false;
+                        }
+
+                        // set some columns editable
+                        string[] editable = new[] { "Subject", "FromEmail", "ToEmail", "CC", "BCC", "IncludeSection" };
+                        foreach (var c in editable)
+                        {
+                            if (dgvTemplates.Columns.Contains(c))
+                                dgvTemplates.Columns[c].ReadOnly = false;
+                        }
+
+                        dgvTemplates.CellClick -= DgvTemplates_CellClick;
+                        dgvTemplates.CellClick += DgvTemplates_CellClick;
+                    }
+
+                    con.Close();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error loading templates: " + ex.Message);
+            }
+        }
+
+        private void DgvTemplates_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+
+            if (dgvTemplates.Columns[e.ColumnIndex].Name == "Edit")
+            {
+                // open editor for full content
+                var id = dgvTemplates.Rows[e.RowIndex].Cells["TemplateId"].Value.ToString();
+                var name = dgvTemplates.Rows[e.RowIndex].Cells["TemplateName"].Value.ToString();
+                var content = dgvTemplates.Rows[e.RowIndex].Cells["TemplateContent"].Value.ToString();
+
+                TemplateEditorForm editor = new TemplateEditorForm(id, name, content, connectionString);
+                editor.ShowDialog();
+
+                LoadTemplates();
+            }
+        }
+
+        private void BtnSaveChanges_Click(object sender, EventArgs e)
+        {
+            // persist changes back to DB
+            try
+            {
+                using (SqlConnection con = new SqlConnection(connectionString))
+                {
+                    con.Open();
+
+                    foreach (DataRow dr in templates.Rows)
+                    {
+                        string query = @"UPDATE Templates SET TemplateName=@Name, Subject=@Subject, FromEmail=@FromEmail, ToEmail=@ToEmail, CC=@CC, BCC=@BCC, IncludeSection=@Include, Status=@Status WHERE TemplateId=@TemplateId";
+
+                        using (SqlCommand cmd = new SqlCommand(query, con))
+                        {
+                            cmd.Parameters.AddWithValue("@Name", dr["TemplateName"] ?? string.Empty);
+                            cmd.Parameters.AddWithValue("@Subject", dr.Table.Columns.Contains("Subject") ? dr["Subject"] : string.Empty);
+                            cmd.Parameters.AddWithValue("@FromEmail", dr.Table.Columns.Contains("FromEmail") ? dr["FromEmail"] : string.Empty);
+                            cmd.Parameters.AddWithValue("@ToEmail", dr.Table.Columns.Contains("ToEmail") ? dr["ToEmail"] : string.Empty);
+                            cmd.Parameters.AddWithValue("@CC", dr.Table.Columns.Contains("CC") ? dr["CC"] : string.Empty);
+                            cmd.Parameters.AddWithValue("@BCC", dr.Table.Columns.Contains("BCC") ? dr["BCC"] : string.Empty);
+                            cmd.Parameters.AddWithValue("@Include", dr.Table.Columns.Contains("IncludeSection") ? dr["IncludeSection"] : string.Empty);
+                            cmd.Parameters.AddWithValue("@Status", dr.Table.Columns.Contains("Status") ? dr["Status"] : "Active");
+                            cmd.Parameters.AddWithValue("@TemplateId", dr["TemplateId"]);
+
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+
+                    con.Close();
+                }
+
+                MessageBox.Show("Templates updated successfully.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error saving templates: " + ex.Message);
+            }
+        }
+    }
+}
